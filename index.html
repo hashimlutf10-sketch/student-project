@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشاريع و خدمات طلابية</title>
+<style>
+    body { font-family: Arial, sans-serif; background-color: #f5c400; color: black; margin:0; padding:0; text-align:center; }
+    h1 { font-weight: bold; font-size: 2.5em; margin-top:30px; }
+    h2 { margin:20px 0; }
+    button { background-color:black; color:white; padding:15px 30px; border:none; cursor:pointer; font-size:1.2em; margin:20px 0; }
+    button:hover { opacity:0.8; }
+    input, textarea, select { padding:10px; width:80%; margin:10px 0; font-size:1em; }
+    .hidden { display:none; }
+    table { width:90%; margin:20px auto; border-collapse:collapse; table-layout: auto; word-wrap: break-word; }
+    th, td { border:1px solid black; padding:10px; text-align:center; }
+    th { background-color:black; color:white; }
+    /* تحسين للجوال */
+    @media screen and (max-width: 600px) {
+        input, textarea, select, button { width: 95%; font-size: 1em; }
+        h1 { font-size: 2em; }
+        h2 { font-size: 1.2em; }
+        table { font-size: 0.9em; }
+    }
+</style>
+</head>
+<body>
+
+<!-- الصفحة الرئيسية -->
+<div id="home">
+    <h1>مشاريع و خدمات طلابية</h1>
+    <h2>اختر الخدمة التي تريدها</h2>
+    <button onclick="showOrderPage()">الخدمات الطلابية</button>
+</div>
+
+<!-- صفحة الطلب -->
+<div id="orderPage" class="hidden">
+    <h2>بيانات المشروع</h2>
+    <input type="text" id="name" placeholder="اسمك ورقم جوالك"><br>
+    <textarea id="projectDetails" placeholder="أدخل بيانات المشروع هنا"></textarea><br>
+    <label>عدد الصفحات: <span id="pageCount">1</span></label><br>
+    <input type="range" id="pages" min="1" max="100" value="1" oninput="updatePrice()"><br>
+    <p>السعر: <span id="price">5</span> ريال</p>
+    <button onclick="submitOrder()">تأكيد الطلب</button>
+</div>
+
+<!-- رسالة تأكيد -->
+<div id="confirmation" class="hidden">
+    <h2>✅ تم رفع طلبك وهو قيد التنفيذ</h2>
+    <button onclick="goHome()">العودة للصفحة الرئيسية</button>
+</div>
+
+<!-- واجهة الإدارة -->
+<div id="adminPage" class="hidden">
+    <h1>واجهة الإدارة</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>الاسم و الجوال</th>
+                <th>بيانات المشروع</th>
+                <th>عدد الصفحات</th>
+                <th>السعر</th>
+                <th>الحالة</th>
+                <th>تعديل الحالة</th>
+            </tr>
+        </thead>
+        <tbody id="ordersTable">
+        </tbody>
+    </table>
+</div>
+
+<script>
+// استرجاع الطلبات من LocalStorage عند تحميل الصفحة
+let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+function showOrderPage() {
+    document.getElementById('home').classList.add('hidden');
+    document.getElementById('orderPage').classList.remove('hidden');
+}
+
+function goHome() {
+    document.getElementById('orderPage').classList.add('hidden');
+    document.getElementById('confirmation').classList.add('hidden');
+    document.getElementById('home').classList.remove('hidden');
+}
+
+function updatePrice() {
+    let pages = document.getElementById('pages').value;
+    document.getElementById('pageCount').textContent = pages;
+    document.getElementById('price').textContent = pages * 5;
+}
+
+function submitOrder() {
+    let name = document.getElementById('name').value;
+    let details = document.getElementById('projectDetails').value;
+    let pages = document.getElementById('pages').value;
+    let price = pages * 5;
+
+    if(name === "" || details === "") {
+        alert("يرجى ملء جميع الحقول!");
+        return;
+    }
+
+    orders.push({
+        name: name,
+        details: details,
+        pages: pages,
+        price: price,
+        status: "قيد التنفيذ"
+    });
+
+    localStorage.setItem('orders', JSON.stringify(orders));
+
+    document.getElementById('orderPage').classList.add('hidden');
+    document.getElementById('confirmation').classList.remove('hidden');
+    updateAdminTable();
+}
+
+// كلمة مرور واجهة الإدارة
+function accessAdmin() {
+    let pwd = prompt("أدخل كلمة المرور للوصول إلى واجهة الإدارة:");
+    if(pwd === "2009") {
+        document.getElementById('home').classList.add('hidden');
+        document.getElementById('orderPage').classList.add('hidden');
+        document.getElementById('confirmation').classList.add('hidden');
+        document.getElementById('adminPage').classList.remove('hidden');
+        updateAdminTable();
+    } else {
+        alert("كلمة المرور خاطئة!");
+    }
+}
+
+// تحديث جدول الطلبات
+function updateAdminTable() {
+    let tableBody = document.getElementById('ordersTable');
+    tableBody.innerHTML = "";
+    orders.forEach((order, index) => {
+        let row = `<tr>
+            <td>${order.name}</td>
+            <td>${order.details}</td>
+            <td>${order.pages}</td>
+            <td>${order.price}</td>
+            <td>${order.status}</td>
+            <td>
+                <select onchange="changeStatus(${index}, this.value)">
+                    <option value="قيد التنفيذ" ${order.status==="قيد التنفيذ"?"selected":""}>قيد التنفيذ</option>
+                    <option value="منفذ" ${order.status==="منفذ"?"selected":""}>منفذ</option>
+                </select>
+            </td>
+        </tr>`;
+        tableBody.innerHTML += row;
+    });
+}
+
+// تغيير حالة الطلب مباشرة
+function changeStatus(index, value) {
+    orders[index].status = value;
+    localStorage.setItem('orders', JSON.stringify(orders));
+    updateAdminTable();
+}
+
+// الضغط مرتين على العنوان للوصول للوحة الإدارة
+document.querySelector('h1').ondblclick = accessAdmin;
+</script>
+
+</body>
+</html>
